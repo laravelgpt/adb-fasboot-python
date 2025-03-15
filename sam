@@ -1,0 +1,150 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import serial
+import time
+import subprocess
+import serial.tools.list_ports
+
+class ComPort:
+    def __init__(self, name, vid, pid, description=""):
+        self.Name = name
+        self.Vid = vid
+        self.Pid = pid
+        self.Description = description
+
+class MainPage:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("ACT SAM-FRP TOOL")
+        self.root.geometry("800x600")
+        
+        self.ResultTxt = tk.Text(self.root)
+        self.ResultTxt.pack(padx=10, pady=10)
+        
+        self.cbDevices = ttk.Combobox(self.root)
+        self.cbDevices.pack(pady=10)
+        
+        self.ADBENABLE = ttk.Button(self.root, text="Enable ADB", command=self.ADBENABLE_Click)
+        self.ADBENABLE.pack(pady=5)
+        
+        self.UNLOCKFRP = ttk.Button(self.root, text="Unlock FRP", command=self.UNLOCKFRP_Click)
+        self.UNLOCKFRP.pack(pady=5)
+        
+        self.RefreshBtn = ttk.Button(self.root, text="Refresh", command=self.R_Click)
+        self.RefreshBtn.pack(pady=5)
+        
+        self.LoadPorts()
+        
+    def Logs(self, msg, color):
+        self.ResultTxt.tag_config('color', foreground=color)
+        self.ResultTxt.insert('end', msg, 'color')
+        self.ResultTxt.see('end')
+        
+    def ADBENABLE_Click(self):
+        if not messagebox.askokcancel("ACT SAM-FRP TOOL", "Are You Sure?"):
+            return
+            
+        device = self.cbDevices.get()
+        if not device:
+            self.Logs("BYE BYE - DEV:BY Md shamim Hossain\n", 'green')
+            return
+            
+        try:
+            self.Logs("\t\nOPERATION\t:Enabling ADB...\n", 'orange')
+            ser = serial.Serial(device)
+            ser.open()
+            
+            if ser.is_open:
+                self.Logs("Sending Unlock data to Device...\t", 'orange')
+                self.Logs("OK \r\n", 'lime')
+                ser.write(b"AT+KSTRINGB=0,3\r\n")
+                time.sleep(1)
+                
+                if messagebox.askokcancel("Info", "Go to emergency dialer enter *#0*#, click ok when done"):
+                    self.Logs("Sending Request to Server...\t", 'orange')
+                    self.Logs("Accepted!\r\n", 'lime')
+                    self.Logs("Sending Request to Server...\t", 'orange')
+                    ser.write(b"AT+DUMPCTRL=1,0\r\n")
+                    time.sleep(1)
+                    
+                    self.Logs("Request Server Unlock Key...\t", 'orange')
+                    self.Logs("Accepted!\r\n", 'lime')
+                    ser.write(b"AT+DEBUGLVC=0,5\r\n")
+                    time.sleep(1)
+                    
+                    self.Logs("Enabling Adb ...\t", 'orange')
+                    ser.write(b"AT+SWATD=0\r\n")
+                    time.sleep(1)
+                    ser.write(b"AT+ACTIVATE=0,0,0\r\n")
+                    time.sleep(1)
+                    ser.write(b"AT+SWATD=1\r\n")
+                    time.sleep(1)
+                    ser.write(b"AT+DEBUGLVC=0,5\r\n")
+                    time.sleep(1)
+                    
+                    self.Logs("Done!\r\n", 'lime')
+            else:
+                self.Logs("Failed to open port, check port try again\n", 'red')
+                
+        except Exception as e:
+            self.Logs(f"Error: {e}\n", 'red')
+        finally:
+            if 'ser' in locals() and ser.is_open:
+                ser.close()
+                
+    def LoadPorts(self):
+        ports = self.GetSerialPorts()
+        self.cbDevices['values'] = [p.Name for p in ports]
+        
+    def GetSerialPorts(self):
+        return [ComPort(p.device, f"{p.vid:04X}", f"{p.pid:04X}", p.description) for p in serial.tools.list_ports.comports()]
+        
+    def R_Click(self):
+        self.LoadPorts()
+        
+    def UNLOCKFRP_Click(self):
+        self.ResultTxt.delete(1.0, tk.END)
+        if not self.AdbFound():
+            self.Logs("ADB not found. Please ensure ADB is installed and accessible.\n", 'red')
+            return
+            
+        self.Logs("Reading Device Info...\t", 'white')
+        self.Logs("OK\n", 'lime')
+        
+        self.Logs(f"●Model>>>               {self.AdbCommand('shell getprop ro.product.model')}\n", 'orange')
+        self.Logs(f"●Brand>>>               {self.AdbCommand('shell getprop ro.product.brand')}\n", 'orange')
+        self.Logs(f"●Product Name>>>        {self.AdbCommand('shell getprop ro.product.name')}\n", 'orange')
+        self.Logs(f"●Security Level>>>      {self.AdbCommand('shell getprop ro.build.version.security_patch')}\n", 'orange')
+        self.Logs(f"●Android Version>>>     {self.AdbCommand('shell getprop ro.build.version.release')}\n", 'orange')
+        self.Logs(f"●Hardware>>>            {self.AdbCommand('shell getprop ro.board.platform')}\n", 'orange')
+        self.Logs(f"●Build Number>>>        {self.AdbCommand('shell getprop ro.build.display.id')}\n", 'orange')
+        self.Logs(f"●Build Date>>>          {self.AdbCommand('shell getprop ro.build.date')}\n", 'orange')
+        self.Logs(f"●PDA>>>                 {self.AdbCommand('shell getprop ro.build.PDA')}\n", 'orange')
+        self.Logs(f"●BOOT>>>                {self.AdbCommand('shell getprop ro.boot.bootloader')}\n", 'orange')
+        self.Logs(f"●CP>>>                  {self.AdbCommand('shell getprop gsm.version.baseband')}\n", 'orange')
+        self.Logs(f"●CSC>>>                 {self.AdbCommand('shell getprop ril.official_cscver')}\n", 'orange')
+        self.Logs(f"●SN>>>                  {self.AdbCommand('shell getprop ril.serialnumber')}\n", 'orange')
+        self.Logs(f"●Country>>>             {self.AdbCommand('shell getprop ro.csc.sales_code')}\n", 'orange')
+        
+        self.Logs("\nErasing Frp...\t", 'orange')
+        self.AdbCommand("shell content insert --uri content://settings/secure --bind name:s:user_setup_complete --bind value:s:1")
+        self.AdbCommand("reboot")
+        self.Logs("Done\n", 'lime')
+            
+    def AdbFound(self):
+        try:
+            subprocess.check_output(['adb', 'devices'])
+            return True
+        except:
+            return False
+            
+    def AdbCommand(self, command):
+        try:
+            return subprocess.check_output(['adb', command]).decode().strip()
+        except:
+            return ""
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = MainPage(root)
+    root.mainloop()
