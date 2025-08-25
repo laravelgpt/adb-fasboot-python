@@ -132,8 +132,8 @@ class DeviceManager(QWidget):
             ('MTP Mode On', 'adb shell setprop persist.sys.usb.config mtp,adb'),
             ('MTP Mode Off', 'adb shell setprop persist.sys.usb.config none'),
             ('Get Dump', 'adb shell dumpsys'),
-            ('Install APK from MTP', 'adb shell pm install -r /sdcard/Download/app.apk')
-          
+            ('Install APK from MTP', 'adb shell pm install -r /sdcard/Download/app.apk'),
+            ('Remove FRP', 'adb shell am broadcast -a android.intent.action.MASTER_CLEAR')
         ]
 
         num_columns = 3  # Adjust the number of columns as needed
@@ -155,12 +155,17 @@ class DeviceManager(QWidget):
         layout = QGridLayout()
 
         buttons = [
-            ('Read Info', 'fastboot devices'),
+            ('Read devices', 'fastboot devices'),
+            ('Read info', 'fastboot getvar all'),
+            ('Read Model', 'fastboot getvar product'),
+            ('Read Bootloader', 'fastboot getvar bootloader'),
+            ('Read firmware-version', 'fastboot getvar oem firmware-version'),
+            ('Read version-baseband', 'fastboot getvar version-baseband'),
+            ('Read serialno', 'fastboot getvar serialno'),
+            ('Read token', 'fastboot oem get_identifier_token'),
             ('Reboot Bootloader', 'fastboot reboot-bootloader'),
-            ('Reboot', 'fastboot reboot'),
             ('Reboot Recovery', 'fastboot reboot recovery'),
             ('Reboot Fastboot', 'fastboot reboot fastboot'),
-            ('Reboot Bootloader', 'fastboot reboot-bootloader'),
             ('Reboot', 'fastboot reboot'),
             ('Slot A', 'fastboot --set-active=a'),
             ('Slot B', 'fastboot --set-active=b'),
